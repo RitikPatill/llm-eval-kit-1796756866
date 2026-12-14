@@ -1,0 +1,36 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "llm-eval-kit"
+version = "0.1.0"
+description = "A lightweight, file-based evaluation harness for LLM prompts"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.11"
+dependencies = [
+    "openai>=1.30,<2",
+    "anthropic>=0.28,<1",
+    "fastapi>=0.111,<1",
+    "uvicorn[standard]>=0.29,<1",
+    "chromadb>=0.5,<1",
+    "click>=8.1,<9",
+    "rich>=13.7,<14",
+    "jinja2>=3.1,<4",
+    "httpx>=0.27,<1",
+    "pydantic>=2.7,<3",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.2,<9",
+    "pytest-anyio>=0.0.0",
+]
+
+[project.scripts]
+llm-eval = "llm_eval_kit.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/llm_eval_kit"]
+include = ["py.typed"]
