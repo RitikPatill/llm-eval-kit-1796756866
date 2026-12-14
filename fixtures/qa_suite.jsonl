@@ -1,0 +1,4 @@
+{"name": "qa_basic", "model": "gpt-4o-mini", "provider": "openai", "threshold": 0.8}
+{"id": "q1", "prompt": "What is 2+2?", "expected": "4", "strategy": "exact_match"}
+{"id": "q2", "prompt": "Capital of France?", "expected": "Paris", "strategy": "exact_match"}
+{"id": "q3", "prompt": "Summarise in one word: The sky is blue.", "expected": "^\\w+$", "strategy": "regex"}
