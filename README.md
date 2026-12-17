@@ -2,7 +2,7 @@
 
 A lightweight, file-based evaluation harness for LLM prompts. Define test suites of `(input, expected_output, eval_strategy)` triples, run them against any OpenAI or Anthropic model, and get reproducible scores — with no cloud dependency and no YAML ceremony.
 
-## What works (M4)
+## What works (M5)
 
 - **Pydantic models**: `EvalCase`, `EvalSuite`, `CaseResult`, `RunResult` with full type annotations
 - **JSONL suite format**: `EvalSuite.from_jsonl(path)` loads a suite from a file — first line is metadata, remaining lines are test cases
@@ -12,6 +12,7 @@ A lightweight, file-based evaluation harness for LLM prompts. Define test suites
 - **Offline tests**: pytest suite with mock fixtures — no API keys required
 - **Example fixtures**: `fixtures/qa.jsonl` (exact match), `fixtures/summarise.jsonl` (llm_judge), `fixtures/json_output.jsonl` (regex)
 - **CLI**: `llm-eval run <suite.jsonl>` streams per-case results in a Rich live table, prints aggregate summary panel, exits 1 on failure; `llm-eval diff <suite.jsonl> --model-a <m> --model-b <m>` renders a side-by-side comparison with winner column
+- **REST API** (FastAPI): `POST /run` accepts a suite payload and returns structured JSON results; `GET /history` lists past runs; `GET /report/{run_id}` renders an HTML report with per-case pass/fail, aggregate score, and a sparkline trend across the last 10 runs. Served with `uvicorn llm_eval_kit.api:app`
 
 ## Install
 
@@ -86,6 +87,35 @@ print(f"Total runs recorded: {len(past_runs)}")
 | `llm_judge` | Asks a second LLM to rate 0–1; returns float |
 | `semantic_similarity` | OpenAI `text-embedding-3-small` cosine similarity; ChromaDB embedding cache |
 
+## REST API
+
+Start the server with a single command:
+
+```bash
+uvicorn llm_eval_kit.api:app --reload
+```
+
+Endpoints:
+
+| Method | Path | Description |
+|--------|------|-------------|
+| `POST` | `/run` | Run an eval suite; body mirrors the JSONL format as JSON |
+| `GET` | `/history` | List past runs (`?limit=50`, `?db=path/to/evals.db`) |
+| `GET` | `/report/{run_id}` | HTML report with per-case pass/fail, score and sparkline |
+
+```bash
+# Run a suite via the API
+curl -X POST http://localhost:8000/run \
+  -H "Content-Type: application/json" \
+  -d '{"name":"qa","model":"gpt-4o-mini","provider":"openai","threshold":0.8,"cases":[...]}'
+
+# View history
+curl http://localhost:8000/history
+
+# Open HTML report in browser
+open http://localhost:8000/report/<run_id>
+```
+
 ## Running tests
 
 ```bash
@@ -101,11 +131,14 @@ llm-eval-kit/
 ├── src/
 │   └── llm_eval_kit/
 │       ├── __init__.py      # public re-exports
+│       ├── api.py           # FastAPI app — POST /run, GET /history, GET /report/{run_id}
 │       ├── cli.py           # Click CLI — `llm-eval run` and `llm-eval diff`
 │       ├── models.py        # Pydantic dataclasses (EvalSuite, RunResult, …)
 │       ├── strategies.py    # exact_match, regex_match, llm_judge, semantic_similarity
 │       ├── runner.py        # EvalRunner (OpenAI + Anthropic) with optional HistoryStore
 │       ├── history.py       # HistoryStore — SQLite persistence (stdlib sqlite3)
+│       ├── templates/
+│       │   └── report.html.j2  # Jinja2 HTML report with pass/fail table and sparkline
 │       └── py.typed         # PEP 561 marker
 ├── fixtures/
 │   ├── qa_suite.jsonl       # legacy QA fixture (exact_match)
@@ -119,6 +152,7 @@ llm-eval-kit/
 │   ├── test_semantic_similarity.py   # mocked embedding tests
 │   ├── test_history.py               # SQLite HistoryStore tests
 │   ├── test_cli.py                   # CLI tests via CliRunner + mocks
+│   ├── test_api.py                   # FastAPI endpoint tests via TestClient
 │   └── test_package.py               # smoke tests
 ├── pyproject.toml
 ├── requirements.txt
@@ -133,8 +167,8 @@ llm-eval-kit/
 | M2 | Pydantic models, eval strategies (exact, regex, llm_judge), EvalRunner | Done |
 | M3 | Semantic-similarity strategy (ChromaDB embeddings) + SQLite history + example fixtures | Done |
 | M4 | CLI (`llm-eval run`, `llm-eval diff`), Rich live table, configurable threshold, exit codes | Done |
-| M5 | FastAPI REST API (`POST /run`, `GET /history`) backed by existing SQLite history | Planned |
-| M6 | HTML report (Jinja2), multi-model diff, example suites | Planned |
+| M5 | FastAPI REST API (`POST /run`, `GET /history`, `GET /report/{run_id}`) + Jinja2 HTML report | Done |
+| M6 | Multi-model diff via API, authentication, OpenAPI docs polish | Planned |
 
 ## License
 
