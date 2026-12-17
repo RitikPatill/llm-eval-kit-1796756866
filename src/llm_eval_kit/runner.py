@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import uuid
+from collections.abc import Callable
 from datetime import datetime
 
 from llm_eval_kit.models import CaseResult, EvalSuite, RunResult
@@ -37,7 +38,7 @@ class EvalRunner:
             )
             return response.content[0].text
 
-    def run(self) -> RunResult:
+    def run(self, on_case_done: Callable[[CaseResult], None] | None = None) -> RunResult:
         suite = self.suite
         case_results: list[CaseResult] = []
 
@@ -63,18 +64,19 @@ class EvalRunner:
                 error = str(e)
                 score = 0.0
 
-            case_results.append(
-                CaseResult(
-                    case_id=case.id,
-                    prompt=case.prompt,
-                    expected=case.expected,
-                    actual=actual,
-                    score=score,
-                    passed=score >= 1.0 if case.strategy in ("exact_match", "regex") else score > 0.5,
-                    strategy=case.strategy,
-                    error=error,
-                )
+            result = CaseResult(
+                case_id=case.id,
+                prompt=case.prompt,
+                expected=case.expected,
+                actual=actual,
+                score=score,
+                passed=score >= 1.0 if case.strategy in ("exact_match", "regex") else score > 0.5,
+                strategy=case.strategy,
+                error=error,
             )
+            if on_case_done is not None:
+                on_case_done(result)
+            case_results.append(result)
 
         aggregate_score = sum(r.score for r in case_results) / len(case_results) if case_results else 0.0
 
