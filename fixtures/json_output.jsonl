@@ -1,0 +1,4 @@
+{"name": "json_output_basic", "model": "gpt-4o-mini", "provider": "openai", "threshold": 0.8}
+{"id": "j1", "prompt": "Return a JSON object with keys 'name' and 'age' for a fictional person. Output only the JSON.", "expected": "\\{\\s*\"name\"\\s*:\\s*\"[^\"]+\"\\s*,\\s*\"age\"\\s*:\\s*\\d+\\s*\\}", "strategy": "regex"}
+{"id": "j2", "prompt": "Return a JSON array of exactly two strings. Output only the JSON.", "expected": "\\[\\s*\"[^\"]*\"\\s*,\\s*\"[^\"]*\"\\s*\\]", "strategy": "regex"}
+{"id": "j3", "prompt": "Return JSON: {\"status\": \"ok\"}. Output only the JSON.", "expected": "\\{\\s*\"status\"\\s*:\\s*\"ok\"\\s*\\}", "strategy": "regex"}
