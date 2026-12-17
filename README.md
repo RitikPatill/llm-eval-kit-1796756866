@@ -2,14 +2,15 @@
 
 A lightweight, file-based evaluation harness for LLM prompts. Define test suites of `(input, expected_output, eval_strategy)` triples, run them against any OpenAI or Anthropic model, and get reproducible scores — with no cloud dependency and no YAML ceremony.
 
-## What works (M2)
+## What works (M3)
 
 - **Pydantic models**: `EvalCase`, `EvalSuite`, `CaseResult`, `RunResult` with full type annotations
 - **JSONL suite format**: `EvalSuite.from_jsonl(path)` loads a suite from a file — first line is metadata, remaining lines are test cases
-- **Eval strategies**: `exact_match`, `regex` (fullmatch), `llm_judge` (LLM-as-judge with injected caller)
-- **EvalRunner**: calls OpenAI or Anthropic, dispatches strategies, returns structured `RunResult`
+- **Eval strategies**: `exact_match`, `regex` (fullmatch), `llm_judge` (LLM-as-judge), `semantic_similarity` (embedding cosine similarity via OpenAI + ChromaDB cache)
+- **EvalRunner**: calls OpenAI or Anthropic, dispatches strategies, returns structured `RunResult`; optionally persists to SQLite via `HistoryStore`
+- **SQLite history**: `HistoryStore` saves every run to a local `eval_history.db`; query with `get_runs()` / `get_run(run_id)`
 - **Offline tests**: pytest suite with mock fixtures — no API keys required
-- **Example fixture**: `fixtures/qa_suite.jsonl` with 3 QA cases
+- **Example fixtures**: `fixtures/qa.jsonl` (exact match), `fixtures/summarise.jsonl` (llm_judge), `fixtures/json_output.jsonl` (regex)
 
 ## Install
 
@@ -24,10 +25,11 @@ pip install -e ".[dev]"
 ## Quick start
 
 ```python
-from llm_eval_kit import EvalSuite, EvalRunner
+from llm_eval_kit import EvalSuite, EvalRunner, HistoryStore
 
-suite = EvalSuite.from_jsonl("fixtures/qa_suite.jsonl")
-runner = EvalRunner(suite)  # reads OPENAI_API_KEY from env
+suite = EvalSuite.from_jsonl("fixtures/qa.jsonl")
+store = HistoryStore()           # persists to eval_history.db
+runner = EvalRunner(suite, history_store=store)  # reads OPENAI_API_KEY from env
 result = runner.run()
 
 print(f"Score: {result.aggregate_score:.2f}")
@@ -35,6 +37,10 @@ print(f"Passed: {result.passed}")
 for case in result.cases:
     status = "PASS" if case.passed else "FAIL"
     print(f"  [{status}] {case.case_id}: {case.actual!r}")
+
+# retrieve history
+past_runs = store.get_runs()
+print(f"Total runs recorded: {len(past_runs)}")
 ```
 
 ## JSONL suite format
@@ -57,7 +63,7 @@ for case in result.cases:
 | `exact_match` | Strips whitespace, checks equality |
 | `regex` | `expected` is a regex pattern; uses `re.fullmatch` |
 | `llm_judge` | Asks a second LLM to rate 0–1; returns float |
-| `semantic_similarity` | *(M3)* Embedding cosine distance via ChromaDB |
+| `semantic_similarity` | OpenAI `text-embedding-3-small` cosine similarity; ChromaDB embedding cache |
 
 ## Running tests
 
@@ -75,16 +81,22 @@ llm-eval-kit/
 │   └── llm_eval_kit/
 │       ├── __init__.py      # public re-exports
 │       ├── models.py        # Pydantic dataclasses (EvalSuite, RunResult, …)
-│       ├── strategies.py    # exact_match, regex_match, llm_judge, STRATEGY_MAP
-│       ├── runner.py        # EvalRunner (OpenAI + Anthropic)
+│       ├── strategies.py    # exact_match, regex_match, llm_judge, semantic_similarity
+│       ├── runner.py        # EvalRunner (OpenAI + Anthropic) with optional HistoryStore
+│       ├── history.py       # HistoryStore — SQLite persistence (stdlib sqlite3)
 │       └── py.typed         # PEP 561 marker
 ├── fixtures/
-│   └── qa_suite.jsonl       # example QA suite (3 cases)
+│   ├── qa_suite.jsonl       # legacy QA fixture (exact_match)
+│   ├── qa.jsonl             # QA suite — exact_match
+│   ├── summarise.jsonl      # summarisation suite — llm_judge
+│   └── json_output.jsonl    # JSON output suite — regex
 ├── tests/
-│   ├── conftest.py          # mock_caller + patched_runner fixtures
-│   ├── test_strategies.py   # unit tests for strategy functions
-│   ├── test_runner.py       # integration tests for EvalRunner
-│   └── test_package.py      # smoke tests
+│   ├── conftest.py                   # mock_caller + patched_runner fixtures
+│   ├── test_strategies.py            # unit tests for strategy functions
+│   ├── test_runner.py                # integration tests for EvalRunner
+│   ├── test_semantic_similarity.py   # mocked embedding tests
+│   ├── test_history.py               # SQLite HistoryStore tests
+│   └── test_package.py               # smoke tests
 ├── pyproject.toml
 ├── requirements.txt
 └── LICENSE
@@ -96,9 +108,9 @@ llm-eval-kit/
 |-----------|-------|--------|
 | M1 | Scaffold + README, packaging, smoke tests | Done |
 | M2 | Pydantic models, eval strategies (exact, regex, llm_judge), EvalRunner | Done |
-| M3 | Semantic-similarity strategy (ChromaDB embeddings) | Planned |
+| M3 | Semantic-similarity strategy (ChromaDB embeddings) + SQLite history + example fixtures | Done |
 | M4 | CLI (`llm-eval run`), Rich progress bar, exit codes | Planned |
-| M5 | FastAPI REST API (`POST /run`, `GET /history`), SQLite persistence | Planned |
+| M5 | FastAPI REST API (`POST /run`, `GET /history`) backed by existing SQLite history | Planned |
 | M6 | HTML report (Jinja2), multi-model diff, example suites | Planned |
 
 ## License

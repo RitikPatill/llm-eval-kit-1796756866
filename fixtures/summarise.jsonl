@@ -1,0 +1,4 @@
+{"name": "summarise_basic", "model": "gpt-4o-mini", "provider": "openai", "threshold": 0.6}
+{"id": "s1", "prompt": "Summarise in one sentence: The mitochondria is the powerhouse of the cell, responsible for producing ATP through cellular respiration.", "expected": "The summary must mention mitochondria and energy or ATP production.", "strategy": "llm_judge"}
+{"id": "s2", "prompt": "Summarise in one sentence: Python is a high-level, interpreted programming language known for its readability and versatility.", "expected": "The summary must mention Python and at least one of: readable, versatile, high-level, interpreted.", "strategy": "llm_judge"}
+{"id": "s3", "prompt": "Summarise in one sentence: The Eiffel Tower was built in 1889 as the entrance arch for the 1889 World's Fair in Paris, France.", "expected": "The summary must mention the Eiffel Tower and either 1889, Paris, or World's Fair.", "strategy": "llm_judge"}

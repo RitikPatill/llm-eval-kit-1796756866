@@ -8,9 +8,10 @@ from llm_eval_kit.strategies import STRATEGY_MAP
 
 
 class EvalRunner:
-    def __init__(self, suite: EvalSuite, api_key: str | None = None):
+    def __init__(self, suite: EvalSuite, api_key: str | None = None, history_store=None):
         self.suite = suite
         self._api_key = api_key
+        self._history_store = history_store
 
     def _call_llm(self, prompt: str) -> str:
         suite = self.suite
@@ -50,6 +51,8 @@ class EvalRunner:
                 kwargs = dict(case.strategy_config)
                 if case.strategy == "llm_judge":
                     kwargs["caller"] = self._call_llm
+                elif case.strategy == "semantic_similarity":
+                    kwargs.setdefault("api_key", self._api_key)
                 score = strategy_fn(
                     actual=actual,
                     expected=case.expected,
@@ -75,7 +78,7 @@ class EvalRunner:
 
         aggregate_score = sum(r.score for r in case_results) / len(case_results) if case_results else 0.0
 
-        return RunResult(
+        result = RunResult(
             run_id=uuid.uuid4().hex,
             suite_name=suite.name,
             model=suite.model,
@@ -85,3 +88,8 @@ class EvalRunner:
             aggregate_score=aggregate_score,
             passed=aggregate_score >= suite.threshold,
         )
+
+        if self._history_store is not None:
+            self._history_store.save_run(result)
+
+        return result
