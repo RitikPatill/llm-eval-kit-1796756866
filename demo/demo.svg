@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="520" viewBox="0 0 800 520">
+  <style>
+    .bg { fill: #1e1e2e; }
+    .title-bar { fill: #313244; }
+    .btn-red { fill: #f38ba8; }
+    .btn-yellow { fill: #f9e2af; }
+    .btn-green { fill: #a6e3a1; }
+    text { font-family: 'Courier New', Courier, monospace; font-size: 13px; }
+    .prompt { fill: #89b4fa; }
+    .cmd { fill: #cdd6f4; }
+    .out-green { fill: #a6e3a1; }
+    .out-yellow { fill: #f9e2af; }
+    .out-cyan { fill: #89dceb; }
+    .out-red { fill: #f38ba8; }
+    .out-dim { fill: #585b70; }
+    .out-white { fill: #cdd6f4; }
+    .title-text { fill: #cdd6f4; font-size: 12px; font-family: sans-serif; }
+  </style>
+
+  <!-- Window chrome -->
+  <rect class="bg" width="800" height="520" rx="8"/>
+  <rect class="title-bar" width="800" height="30" rx="8"/>
+  <rect class="title-bar" x="0" y="22" width="800" height="8"/>
+  <circle class="btn-red"    cx="18" cy="15" r="6"/>
+  <circle class="btn-yellow" cx="38" cy="15" r="6"/>
+  <circle class="btn-green"  cx="58" cy="15" r="6"/>
+  <text class="title-text" x="320" y="20" text-anchor="middle">llm-eval-kit — demo</text>
+
+  <!-- Content -->
+  <!-- Command 1: help -->
+  <text y="58"  x="16"><tspan class="prompt">❯ </tspan><tspan class="cmd">llm-eval --help</tspan></text>
+  <text y="76"  x="16" class="out-white">Usage: llm-eval [OPTIONS] COMMAND [ARGS]...</text>
+  <text y="92"  x="16" class="out-dim">  LLM Eval Kit — run prompt evaluation suites against LLM APIs.</text>
+  <text y="108" x="16" class="out-white">Options:</text>
+  <text y="124" x="16" class="out-cyan">  --help  </tspan><tspan class="out-white">Show this message and exit.</tspan></text>
+  <text y="140" x="16" class="out-white">Commands:</text>
+  <text y="156" x="16"><tspan class="out-cyan">  diff  </tspan><tspan class="out-white">Run suite on two models side-by-side.</tspan></text>
+  <text y="172" x="16"><tspan class="out-cyan">  run   </tspan><tspan class="out-white">Run an eval suite and report results.</tspan></text>
+
+  <!-- Command 2: run suite -->
+  <text y="200" x="16"><tspan class="prompt">❯ </tspan><tspan class="cmd">llm-eval run fixtures/qa.jsonl</tspan></text>
+  <text y="218" x="16" class="out-dim">Loading suite: qa_basic  (3 cases, threshold 0.80, model gpt-4o-mini)</text>
+
+  <!-- Rich-style table header -->
+  <text y="238" x="16" class="out-dim">┌──────────┬──────────────────────────────┬──────────┬────────┐</text>
+  <text y="254" x="16" class="out-cyan">│ case_id  │ strategy                     │ score    │ pass   │</text>
+  <text y="270" x="16" class="out-dim">├──────────┼──────────────────────────────┼──────────┼────────┤</text>
+  <text y="286" x="16"><tspan class="out-white">│ q1       │ exact_match                  │ </tspan><tspan class="out-green">1.00     </tspan><tspan class="out-green">│ ✓      │</tspan></text>
+  <text y="302" x="16"><tspan class="out-white">│ q2       │ exact_match                  │ </tspan><tspan class="out-green">1.00     </tspan><tspan class="out-green">│ ✓      │</tspan></text>
+  <text y="318" x="16"><tspan class="out-white">│ q3       │ regex                        │ </tspan><tspan class="out-green">1.00     </tspan><tspan class="out-green">│ ✓      │</tspan></text>
+  <text y="334" x="16" class="out-dim">└──────────┴──────────────────────────────┴──────────┴────────┘</text>
+
+  <!-- Summary panel -->
+  <text y="358" x="16" class="out-dim">╭─────────────────────────── Summary ───────────────────────────╮</text>
+  <text y="374" x="16"><tspan class="out-white">│  Suite:  </tspan><tspan class="out-cyan">qa_basic</tspan><tspan class="out-white">    Model: </tspan><tspan class="out-cyan">gpt-4o-mini</tspan><tspan class="out-white">                        │</tspan></text>
+  <text y="390" x="16"><tspan class="out-white">│  Score:  </tspan><tspan class="out-green">1.00</tspan><tspan class="out-white">  (3/3 passed)   Threshold: 0.80                  │</tspan></text>
+  <text y="406" x="16" class="out-dim">╰───────────────────────────────────────────────────────────────╯</text>
+  <text y="430" x="16" class="out-green">✓ All cases passed — exit 0</text>
+
+  <!-- Command 3: no-history -->
+  <text y="460" x="16"><tspan class="prompt">❯ </tspan><tspan class="cmd">llm-eval run fixtures/qa.jsonl --no-history</tspan></text>
+  <text y="478" x="16" class="out-dim">Loading suite: qa_basic  (3 cases, threshold 0.80, model gpt-4o-mini)</text>
+  <text y="496" x="16" class="out-green">✓ All cases passed — exit 0  (history skipped)</text>
+</svg>
