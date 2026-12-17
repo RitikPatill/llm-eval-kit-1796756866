@@ -2,7 +2,7 @@
 
 A lightweight, file-based evaluation harness for LLM prompts. Define test suites of `(input, expected_output, eval_strategy)` triples, run them against any OpenAI or Anthropic model, and get reproducible scores — with no cloud dependency and no YAML ceremony.
 
-## What works (M3)
+## What works (M4)
 
 - **Pydantic models**: `EvalCase`, `EvalSuite`, `CaseResult`, `RunResult` with full type annotations
 - **JSONL suite format**: `EvalSuite.from_jsonl(path)` loads a suite from a file — first line is metadata, remaining lines are test cases
@@ -11,6 +11,7 @@ A lightweight, file-based evaluation harness for LLM prompts. Define test suites
 - **SQLite history**: `HistoryStore` saves every run to a local `eval_history.db`; query with `get_runs()` / `get_run(run_id)`
 - **Offline tests**: pytest suite with mock fixtures — no API keys required
 - **Example fixtures**: `fixtures/qa.jsonl` (exact match), `fixtures/summarise.jsonl` (llm_judge), `fixtures/json_output.jsonl` (regex)
+- **CLI**: `llm-eval run <suite.jsonl>` streams per-case results in a Rich live table, prints aggregate summary panel, exits 1 on failure; `llm-eval diff <suite.jsonl> --model-a <m> --model-b <m>` renders a side-by-side comparison with winner column
 
 ## Install
 
@@ -23,6 +24,26 @@ pip install -e ".[dev]"
 ```
 
 ## Quick start
+
+### CLI
+
+```bash
+# Run a suite — streams a Rich live table, prints aggregate summary
+llm-eval run fixtures/qa_suite.jsonl
+
+# Override threshold
+llm-eval run fixtures/qa_suite.jsonl --threshold 0.6
+
+# Run without saving to history
+llm-eval run fixtures/qa_suite.jsonl --no-history
+
+# Diff two models side-by-side
+llm-eval diff fixtures/qa_suite.jsonl --model-a gpt-4o --model-b claude-3-5-haiku
+```
+
+The `run` command exits with code 0 on pass, 1 on fail — suitable for CI pipelines.
+
+### Python API
 
 ```python
 from llm_eval_kit import EvalSuite, EvalRunner, HistoryStore
@@ -80,6 +101,7 @@ llm-eval-kit/
 ├── src/
 │   └── llm_eval_kit/
 │       ├── __init__.py      # public re-exports
+│       ├── cli.py           # Click CLI — `llm-eval run` and `llm-eval diff`
 │       ├── models.py        # Pydantic dataclasses (EvalSuite, RunResult, …)
 │       ├── strategies.py    # exact_match, regex_match, llm_judge, semantic_similarity
 │       ├── runner.py        # EvalRunner (OpenAI + Anthropic) with optional HistoryStore
@@ -96,6 +118,7 @@ llm-eval-kit/
 │   ├── test_runner.py                # integration tests for EvalRunner
 │   ├── test_semantic_similarity.py   # mocked embedding tests
 │   ├── test_history.py               # SQLite HistoryStore tests
+│   ├── test_cli.py                   # CLI tests via CliRunner + mocks
 │   └── test_package.py               # smoke tests
 ├── pyproject.toml
 ├── requirements.txt
@@ -109,7 +132,7 @@ llm-eval-kit/
 | M1 | Scaffold + README, packaging, smoke tests | Done |
 | M2 | Pydantic models, eval strategies (exact, regex, llm_judge), EvalRunner | Done |
 | M3 | Semantic-similarity strategy (ChromaDB embeddings) + SQLite history + example fixtures | Done |
-| M4 | CLI (`llm-eval run`), Rich progress bar, exit codes | Planned |
+| M4 | CLI (`llm-eval run`, `llm-eval diff`), Rich live table, configurable threshold, exit codes | Done |
 | M5 | FastAPI REST API (`POST /run`, `GET /history`) backed by existing SQLite history | Planned |
 | M6 | HTML report (Jinja2), multi-model diff, example suites | Planned |
 
